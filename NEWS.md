@@ -1,3 +1,24 @@
+# SIMP (development version)
+
+* The step-adapted coefficients are now stable at every step of the band they
+  are tuned for. Stability on the band is decided from the scheme's stability
+  polynomial instead of 64 sampled steps, which missed unstable windows
+  narrower than the sample spacing: `simp_b_optimal(3.5, stages = 2)` returned
+  `b = 0.2521`, unstable for steps between 2.817 and 2.840. Past
+  `nu_max = 2 * sqrt(2)` the two-stage optimum is `b = 1/4` (two leapfrog
+  substeps), and three leapfrog substeps are among the three-stage candidates.
+  `simp::harmonic_stability_limit()` finds the end of the stability interval
+  from the same polynomial.
+* `simp_b_optimal()` and the `"adaptive2"` / `"adaptive3"` integrators stop
+  when no scheme is stable on the band (`nu_max` at or above 4 for two stages,
+  6 for three) instead of returning unstable coefficients. In C++,
+  `simp::two_stage_optimum()` and `simp::three_stage_optimum()` return the
+  weights together with the band error they reach.
+* A dense `mass` matrix must be symmetric positive definite; `simp_integrate()`
+  and `simp_integrate_mts()` used to accept any invertible matrix.
+* `integrator`, `m`, `tol` and `max_iter` are validated with errors that name
+  the argument.
+
 # SIMP 0.3.0
 
 * Step-adapted minimum-error integrators. `simp_b_optimal()` returns the
