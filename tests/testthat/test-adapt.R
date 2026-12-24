@@ -83,3 +83,21 @@ test_that("adaptive integrators require nu_max", {
     simp_integrate(1, 0, grad_U, eps = 0.1, n_steps = 1, integrator = "adaptive2"),
     "nu_max must be supplied")
 })
+
+test_that("the three-stage refinement never ends above its bracketing grid", {
+  three_stage <- function(b, a) {
+    list(kind = c(1L, 0L, 1L, 0L, 1L, 0L, 1L),
+         coef = c(b, a, 0.5 - b, 1 - 2 * a, 0.5 - b, a, b))
+  }
+  G <- 24
+  w <- 0.5 * seq_len(G - 1) / G
+  for (nu_max in c(1.5, 3.5, 4.5)) {
+    grid_best <- min(vapply(w, function(b) {
+      min(vapply(w, function(a) band_error(three_stage(b, a), nu_max),
+                 numeric(1)))
+    }, numeric(1)))
+    expect_true(is.finite(grid_best))
+    co <- simp_b_optimal(nu_max, stages = 3)
+    expect_lte(band_error(three_stage(co[1], co[2]), nu_max), grid_best)
+  }
+})

@@ -76,7 +76,10 @@ inline Scheme two_stage_adaptive(double nu_max) {
 // (0, nu_max] for the three-stage family. The extra free weight lets the
 // three-stage member hold a small error over a wider band than the two-stage
 // one, at the cost of a third gradient per step. A coarse 2-D grid brackets the
-// optimum; a few coordinate golden-section sweeps refine it.
+// optimum; a few coordinate golden-section sweeps refine it. The band error is
+// not unimodal over the whole weight range (it is infinite wherever the scheme
+// is unstable on the band), so a sweep's result is kept only when it lowers
+// the error.
 inline void three_stage_optimal(double nu_max, double& b_out, double& a_out) {
   double best_b = 0.25, best_a = 0.25;
   double best = std::numeric_limits<double>::infinity();
@@ -90,12 +93,18 @@ inline void three_stage_optimal(double nu_max, double& b_out, double& a_out) {
     }
   }
   for (int sweep = 0; sweep < 3; ++sweep) {
-    best_b = golden_min(
-        [&](double b) { return band_error(three_stage(b, best_a), nu_max); },
-        1e-4, 0.5 - 1e-4);
-    best_a = golden_min(
-        [&](double a) { return band_error(three_stage(best_b, a), nu_max); },
-        1e-4, 0.5 - 1e-4);
+    auto err_b = [&](double b) {
+      return band_error(three_stage(b, best_a), nu_max);
+    };
+    const double b = golden_min(err_b, 1e-4, 0.5 - 1e-4);
+    const double eb = err_b(b);
+    if (eb < best) { best = eb; best_b = b; }
+    auto err_a = [&](double a) {
+      return band_error(three_stage(best_b, a), nu_max);
+    };
+    const double a = golden_min(err_a, 1e-4, 0.5 - 1e-4);
+    const double ea = err_a(a);
+    if (ea < best) { best = ea; best_a = a; }
   }
   b_out = best_b;
   a_out = best_a;
