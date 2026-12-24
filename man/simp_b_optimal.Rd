@@ -8,7 +8,7 @@ simp_b_optimal(nu_max, stages = 2)
 }
 \arguments{
 \item{nu_max}{Largest dimensionless step \code{omega_max * eps}, a single positive
-number.}
+number below \code{2 * stages}.}
 
 \item{stages}{\code{2} for the two-stage scheme (returns the kick weight \code{b}) or
 \code{3} for the three-stage scheme (returns \code{c(b, a)}, the kick and drift free
@@ -28,7 +28,21 @@ rather than a fixed compromise. Feed the coefficients back through
 \code{\link[=simp_integrate]{simp_integrate()}} with \code{integrator = "adaptive2"} or \code{"adaptive3"}, which
 recompute them internally from the same \code{nu_max}.
 }
+\details{
+A scheme counts only if it is stable at every step of the band. Among
+schemes with \code{k} gradient evaluations per step, \code{k} leapfrog substeps have
+the longest stability interval, \verb{(0, 2k)}, so \code{nu_max} must be below 4 for
+two stages and below 6 for three; at or beyond that the function stops, and
+so do \code{\link[=simp_integrate]{simp_integrate()}} and \code{\link[=simp_hmc]{simp_hmc()}} with an adaptive integrator. For a
+band that reaches close to the limit the leapfrog substeps themselves are
+returned (\code{b = 1/4}, or \code{c(1/6, 1/3)}).
+}
 \examples{
 simp_b_optimal(nu_max = 1.5, stages = 2)
 
+}
+\references{
+Fernández-Pendás, M., Akhmatskaya, E. and Sanz-Serna, J. M. (2016).
+Adaptive multi-stage integrators for optimal energy conservation in
+molecular simulations. arXiv:1512.03335.
 }

@@ -292,14 +292,27 @@ simp_schemes <- function() {
 #' [simp_integrate()] with `integrator = "adaptive2"` or `"adaptive3"`, which
 #' recompute them internally from the same `nu_max`.
 #'
+#' A scheme counts only if it is stable at every step of the band. Among
+#' schemes with `k` gradient evaluations per step, `k` leapfrog substeps have
+#' the longest stability interval, `(0, 2k)`, so `nu_max` must be below 4 for
+#' two stages and below 6 for three; at or beyond that the function stops, and
+#' so do [simp_integrate()] and [simp_hmc()] with an adaptive integrator. For a
+#' band that reaches close to the limit the leapfrog substeps themselves are
+#' returned (`b = 1/4`, or `c(1/6, 1/3)`).
+#'
 #' @param nu_max Largest dimensionless step `omega_max * eps`, a single positive
-#'   number.
+#'   number below `2 * stages`.
 #' @param stages `2` for the two-stage scheme (returns the kick weight `b`) or
 #'   `3` for the three-stage scheme (returns `c(b, a)`, the kick and drift free
 #'   weights).
 #'
 #' @return A numeric vector of the free coefficients: length 1 for two stages,
 #'   length 2 for three.
+#'
+#' @references
+#' Fernández-Pendás, M., Akhmatskaya, E. and Sanz-Serna, J. M. (2016).
+#' Adaptive multi-stage integrators for optimal energy conservation in
+#' molecular simulations. arXiv:1512.03335.
 #'
 #' @examples
 #' simp_b_optimal(nu_max = 1.5, stages = 2)
