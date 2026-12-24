@@ -13,6 +13,16 @@ Vec as_vec(const Rcpp::NumericVector& x) {
   return Eigen::Map<const Vec>(x.begin(), x.size());
 }
 
+// Value of a user callback as a vector of the state dimension d. A result of
+// any other length cannot enter the stepper's vector arithmetic.
+Vec callback_vec(const Rcpp::NumericVector& x, int d, const char* what) {
+  if (x.size() != d) {
+    Rcpp::stop("%s must return a numeric vector of length %d, not %d", what, d,
+               static_cast<int>(x.size()));
+  }
+  return as_vec(x);
+}
+
 // Reconstruct a scheme from an op sequence (kind: 1 = kick, 0 = drift; coef the
 // weight of each op). Name and order are irrelevant to stepping, so any scheme
 // -- built-in, parametric, or step-adapted -- reaches the same stepper this way.
@@ -55,7 +65,7 @@ Rcpp::List run_separable(Vec q, Vec p, const Rcpp::Function& grad_U, double eps,
   // user's potential gradient.
   auto force = [&](const Vec& qq) -> Vec {
     Rcpp::NumericVector g = grad_U(Rcpp::wrap(qq));
-    return -as_vec(g);
+    return -callback_vec(g, d, "grad_U");
   };
   auto applyMinv = [&](const Vec& pp) -> Vec { return MinvE * pp; };
   auto energy_at = [&](const Vec& qq, const Vec& pp) -> double {
@@ -194,11 +204,11 @@ Rcpp::List simp_integrate_mts_cpp(Rcpp::NumericVector q0, Rcpp::NumericVector p0
 
   auto force_slow = [&](const Vec& qq) -> Vec {
     Rcpp::NumericVector g = grad_slow(Rcpp::wrap(qq));
-    return -as_vec(g);
+    return -callback_vec(g, d, "grad_slow");
   };
   auto force_fast = [&](const Vec& qq) -> Vec {
     Rcpp::NumericVector g = grad_fast(Rcpp::wrap(qq));
-    return -as_vec(g);
+    return -callback_vec(g, d, "grad_fast");
   };
   auto applyMinv = [&](const Vec& pp) -> Vec { return MinvE * pp; };
   auto energy_at = [&](const Vec& qq, const Vec& pp) -> double {
@@ -251,11 +261,11 @@ Rcpp::List simp_integrate_nonsep_cpp(Rcpp::NumericVector q0, Rcpp::NumericVector
 
   auto dHdq = [&](const Vec& qq, const Vec& pp) -> Vec {
     Rcpp::NumericVector g = dH_dq(Rcpp::wrap(qq), Rcpp::wrap(pp));
-    return as_vec(g);
+    return callback_vec(g, d, "dH_dq");
   };
   auto dHdp = [&](const Vec& qq, const Vec& pp) -> Vec {
     Rcpp::NumericVector g = dH_dp(Rcpp::wrap(qq), Rcpp::wrap(pp));
-    return as_vec(g);
+    return callback_vec(g, d, "dH_dp");
   };
   auto energy_at = [&](const Vec& qq, const Vec& pp) -> double {
     return Rcpp::as<double>(H(Rcpp::wrap(qq), Rcpp::wrap(pp)));

@@ -45,3 +45,14 @@ test_that("it is time reversible on a non-separable Hamiltonian", {
   expect_equal(back$q, 1.0, tolerance = 1e-7)
   expect_equal(back$p, -0.5, tolerance = 1e-7)
 })
+
+test_that("partial gradients of the wrong length are errors", {
+  expect_error(
+    simp_integrate_nonsep(c(1, 0), c(0, 1), function(q, p) 1,
+                          function(q, p) p, eps = 0.1, n_steps = 2),
+    "dH_dq must return a numeric vector of length 2, not 1")
+  expect_error(
+    simp_integrate_nonsep(c(1, 0), c(0, 1), function(q, p) q,
+                          function(q, p) 1, eps = 0.1, n_steps = 2),
+    "dH_dp must return a numeric vector of length 2, not 1")
+})

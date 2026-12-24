@@ -59,3 +59,15 @@ test_that("MTS validates its arguments", {
     simp_integrate_mts(c(1, 0), 0, g, g, eps = 0.1, n_steps = 1, m = 2),
     "same length")
 })
+
+test_that("slow and fast gradients of the wrong length are errors", {
+  g <- function(q) q
+  expect_error(
+    simp_integrate_mts(c(1, 0), c(0, 1), function(q) 1, g, eps = 0.1,
+                       n_steps = 2, m = 2),
+    "grad_slow must return a numeric vector of length 2, not 1")
+  expect_error(
+    simp_integrate_mts(c(1, 0), c(0, 1), g, function(q) 1, eps = 0.1,
+                       n_steps = 2, m = 2),
+    "grad_fast must return a numeric vector of length 2, not 1")
+})
