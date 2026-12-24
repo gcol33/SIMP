@@ -57,10 +57,10 @@ simp_hmc <- function(U, grad_U, init, n_iter, eps, n_steps,
     stop("warmup must be a non-negative integer", call. = FALSE)
   }
   .simp_check_eps(eps)
-  n_steps <- .simp_check_n_steps(n_steps)
-  Minv <- .simp_minv(mass, d)
-  M <- solve(Minv)
-  M_chol <- chol(M)  # upper triangular, M = t(M_chol) %*% M_chol
+  n_steps <- .simp_check_count(n_steps, "n_steps")
+  mass <- .simp_mass(mass, d)
+  Minv <- mass$Minv
+  M_chol <- mass$chol  # upper triangular, M = t(M_chol) %*% M_chol
   ops <- .simp_ops(integrator, nu_max)
 
   kinetic <- function(p) 0.5 * sum(p * (Minv %*% p))

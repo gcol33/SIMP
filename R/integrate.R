@@ -1,14 +1,28 @@
-# Inverse mass matrix M^{-1} from the user's `mass` argument.
-# NULL -> identity, a vector -> diagonal mass, a matrix -> dense mass.
-.simp_minv <- function(mass, d) {
+# The user's `mass` argument as the two forms the integrators and the sampler
+# need: the inverse mass matrix `Minv` = M^{-1}, and the upper triangular
+# Cholesky factor `chol` with M = t(chol) %*% chol.
+# NULL -> identity, a vector -> diagonal mass, a matrix -> dense mass. A kinetic
+# energy 0.5 p' M^{-1} p is a proper Gaussian momentum density only for a
+# symmetric positive definite M, so a dense mass must be one.
+.simp_mass <- function(mass, d) {
   if (is.null(mass)) {
-    return(diag(d))
+    return(list(Minv = diag(d), chol = diag(d)))
   }
   if (is.matrix(mass)) {
     if (nrow(mass) != d || ncol(mass) != d) {
       stop("mass must be a ", d, " by ", d, " matrix", call. = FALSE)
     }
-    return(solve(mass))
+    if (!is.numeric(mass) || !all(is.finite(mass))) {
+      stop("mass entries must be finite numbers", call. = FALSE)
+    }
+    if (!isSymmetric(unname(mass))) {
+      stop("mass must be a symmetric matrix", call. = FALSE)
+    }
+    R <- tryCatch(chol(mass), error = function(e) NULL)
+    if (is.null(R)) {
+      stop("mass must be a positive definite matrix", call. = FALSE)
+    }
+    return(list(Minv = chol2inv(R), chol = R))
   }
   mass <- as.numeric(mass)
   if (length(mass) != d) {
@@ -17,7 +31,7 @@
   if (anyNA(mass) || any(mass <= 0)) {
     stop("mass entries must be positive", call. = FALSE)
   }
-  diag(1 / mass, nrow = d)
+  list(Minv = diag(1 / mass, nrow = d), chol = diag(sqrt(mass), nrow = d))
 }
 
 # Step size: a single positive, non-missing number.
@@ -28,19 +42,29 @@
   invisible(eps)
 }
 
-# Step count as an integer: a single value of at least one.
-.simp_check_n_steps <- function(n_steps) {
-  n_steps <- suppressWarnings(as.integer(n_steps))
-  if (length(n_steps) != 1 || is.na(n_steps) || n_steps < 1) {
-    stop("n_steps must be a positive integer", call. = FALSE)
+# A count argument (steps, substeps, iterations) as an integer: a single value
+# of at least one. `what` is the argument's name in the error message.
+.simp_check_count <- function(x, what) {
+  ok <- is.numeric(x) && length(x) == 1
+  if (ok) {
+    x <- suppressWarnings(as.integer(x))
+    ok <- !is.na(x) && x >= 1
   }
-  n_steps
+  if (!ok) {
+    stop(what, " must be a positive integer", call. = FALSE)
+  }
+  x
 }
 
 # Op sequence (kick/drift kinds and weights) of the requested integrator, built
 # once in C++ so every scheme -- built-in, or step-adapted -- reaches the shared
 # stepper the same way. `"adaptive2"` / `"adaptive3"` require `nu_max`.
 .simp_ops <- function(integrator, nu_max) {
+  if (!is.character(integrator) || length(integrator) != 1 ||
+      is.na(integrator)) {
+    stop("integrator must be a single string naming a scheme",
+         call. = FALSE)
+  }
   if (integrator %in% c("adaptive2", "adaptive3")) {
     if (is.null(nu_max)) {
       stop("nu_max must be supplied for the adaptive integrators", call. = FALSE)
@@ -75,7 +99,8 @@
 #'   three-stage scheme, which additionally needs `nu_max`. Defaults to
 #'   `"leapfrog"`.
 #' @param mass Mass matrix M. `NULL` (the default) uses the identity; a numeric
-#'   vector uses a diagonal mass; a matrix uses a dense mass.
+#'   vector of positive entries uses a diagonal mass; a symmetric positive
+#'   definite matrix uses a dense mass.
 #' @param nu_max Largest dimensionless step `omega_max * eps` (with `omega_max`
 #'   the highest target frequency) the adapted integrators tune for. Required
 #'   when `integrator` is `"adaptive2"` or `"adaptive3"`, ignored otherwise.
@@ -110,8 +135,8 @@ simp_integrate <- function(q0, p0, grad_U, eps, n_steps,
     stop("grad_U must be a function", call. = FALSE)
   }
   .simp_check_eps(eps)
-  n_steps <- .simp_check_n_steps(n_steps)
-  Minv <- .simp_minv(mass, d)
+  n_steps <- .simp_check_count(n_steps, "n_steps")
+  Minv <- .simp_mass(mass, d)$Minv
   ops <- .simp_ops(integrator, nu_max)
 
   res <- simp_integrate_ops_cpp(q0, p0, grad_U, eps, n_steps, ops$kind, ops$coef,
@@ -177,12 +202,9 @@ simp_integrate_mts <- function(q0, p0, grad_slow, grad_fast, eps, n_steps, m,
     stop("grad_slow and grad_fast must be functions", call. = FALSE)
   }
   .simp_check_eps(eps)
-  n_steps <- .simp_check_n_steps(n_steps)
-  m <- as.integer(m)
-  if (is.na(m) || m < 1) {
-    stop("m must be a positive integer", call. = FALSE)
-  }
-  Minv <- .simp_minv(mass, d)
+  n_steps <- .simp_check_count(n_steps, "n_steps")
+  m <- .simp_check_count(m, "m")
+  Minv <- .simp_mass(mass, d)$Minv
 
   res <- simp_integrate_mts_cpp(q0, p0, grad_slow, grad_fast, eps, n_steps, m,
                                 Minv, isTRUE(trajectory), U)
@@ -213,8 +235,10 @@ simp_integrate_mts <- function(q0, p0, grad_slow, grad_fast, eps, n_steps, m,
 #' @param dH_dp Function of `(q, p)` returning the partial gradient dH/dp.
 #' @param eps Positive step size.
 #' @param n_steps Number of integrator steps.
-#' @param tol Fixed-point tolerance for the implicit stages.
-#' @param max_iter Maximum fixed-point iterations per stage.
+#' @param tol Fixed-point tolerance for the implicit stages, a single positive
+#'   number.
+#' @param max_iter Maximum fixed-point iterations per stage, a positive
+#'   integer.
 #' @param trajectory If `TRUE`, return the position and momentum at every step.
 #' @param H Optional function of `(q, p)` returning the total energy, recorded
 #'   along the returned points.
@@ -244,10 +268,14 @@ simp_integrate_nonsep <- function(q0, p0, dH_dq, dH_dp, eps, n_steps,
     stop("dH_dq and dH_dp must be functions of (q, p)", call. = FALSE)
   }
   .simp_check_eps(eps)
-  n_steps <- .simp_check_n_steps(n_steps)
+  n_steps <- .simp_check_count(n_steps, "n_steps")
+  if (!is.numeric(tol) || length(tol) != 1 || is.na(tol) || tol <= 0) {
+    stop("tol must be a single positive number", call. = FALSE)
+  }
+  max_iter <- .simp_check_count(max_iter, "max_iter")
 
   res <- simp_integrate_nonsep_cpp(q0, p0, dH_dq, dH_dp, eps, n_steps,
-                                   as.numeric(tol), as.integer(max_iter),
+                                   as.numeric(tol), max_iter,
                                    isTRUE(trajectory), H)
 
   out <- list(q = as.numeric(res$q), p = as.numeric(res$p),

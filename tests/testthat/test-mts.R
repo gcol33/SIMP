@@ -56,6 +56,9 @@ test_that("MTS validates its arguments", {
   expect_error(simp_integrate_mts(1, 0, g, g, eps = 0.1, n_steps = 1, m = 0),
                "m must be a positive integer")
   expect_error(
+    simp_integrate_mts(1, 0, g, g, eps = 0.1, n_steps = 1, m = c(2, 3)),
+    "m must be a positive integer")
+  expect_error(
     simp_integrate_mts(c(1, 0), 0, g, g, eps = 0.1, n_steps = 1, m = 2),
     "same length")
 })

@@ -36,7 +36,8 @@ three-stage scheme, which additionally needs \code{nu_max}. Defaults to
 \code{"leapfrog"}.}
 
 \item{mass}{Mass matrix M. \code{NULL} (the default) uses the identity; a numeric
-vector uses a diagonal mass; a matrix uses a dense mass.}
+vector of positive entries uses a diagonal mass; a symmetric positive
+definite matrix uses a dense mass.}
 
 \item{nu_max}{Largest dimensionless step \code{omega_max * eps} (with \code{omega_max}
 the highest target frequency) the adapted integrators tune for. Required

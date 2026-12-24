@@ -30,9 +30,11 @@ simp_integrate_nonsep(
 
 \item{n_steps}{Number of integrator steps.}
 
-\item{tol}{Fixed-point tolerance for the implicit stages.}
+\item{tol}{Fixed-point tolerance for the implicit stages, a single positive
+number.}
 
-\item{max_iter}{Maximum fixed-point iterations per stage.}
+\item{max_iter}{Maximum fixed-point iterations per stage, a positive
+integer.}
 
 \item{trajectory}{If \code{TRUE}, return the position and momentum at every step.}
 

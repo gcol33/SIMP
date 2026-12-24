@@ -56,3 +56,17 @@ test_that("partial gradients of the wrong length are errors", {
                           function(q, p) 1, eps = 0.1, n_steps = 2),
     "dH_dp must return a numeric vector of length 2, not 1")
 })
+
+test_that("the fixed-point tolerance and iteration cap are validated", {
+  run <- function(...) {
+    simp_integrate_nonsep(1, 0.5, function(q, p) q, function(q, p) p,
+                          eps = 0.1, n_steps = 5, ...)
+  }
+  for (bad in list(NA, 0, -1, c(10, 20), "10", NULL)) {
+    expect_error(run(max_iter = bad), "max_iter must be a positive integer")
+  }
+  for (bad in list(NA_real_, 0, -1e-8, c(1e-8, 1e-6), "1e-8", NULL)) {
+    expect_error(run(tol = bad), "tol must be a single positive number")
+  }
+  expect_true(run(tol = 1e-8, max_iter = 50)$converged)
+})

@@ -142,3 +142,53 @@ test_that("missing step size, step count and mass entries are named", {
                "mass entries must be positive")
   expect_error(simp_b_optimal(NA_real_), "nu_max must be a single positive")
 })
+
+test_that("a dense mass must be symmetric positive definite", {
+  g <- function(q) q
+  run <- function(mass) {
+    simp_integrate(c(1, 0), c(0, 1), g, eps = 0.1, n_steps = 5, mass = mass)
+  }
+  expect_error(run(matrix(c(1, 2, 0, 1), 2)), "mass must be a symmetric matrix")
+  expect_error(run(matrix(c(1, 0, 0, -1), 2)),
+               "mass must be a positive definite matrix")
+  expect_error(run(matrix(c(1, 2, 2, 1), 2)),
+               "mass must be a positive definite matrix")
+  expect_error(run(matrix(c(1, NA, NA, 1), 2)),
+               "mass entries must be finite numbers")
+  U <- function(q) 0.5 * sum(q^2)
+  expect_error(
+    simp_hmc(U, g, init = c(0, 0), n_iter = 5, eps = 0.1, n_steps = 5,
+             mass = matrix(c(1, 2, 0, 1), 2)),
+    "mass must be a symmetric matrix")
+  expect_error(
+    simp_integrate_mts(c(1, 0), c(0, 1), g, g, eps = 0.1, n_steps = 5, m = 2,
+                       mass = matrix(c(1, 0, 0, -1), 2)),
+    "mass must be a positive definite matrix")
+
+  # A valid dense mass gives the trajectory of H = U + 0.5 p' M^{-1} p, and a
+  # diagonal matrix agrees with the same mass given as a vector.
+  M <- matrix(c(2, 0.5, 0.5, 1), 2)
+  dimnames(M) <- list(c("a", "b"), c("a", "b"))
+  U2 <- function(q) 0.5 * sum(q^2)
+  out <- simp_integrate(c(1, 0), c(0, 1), g, eps = 0.05, n_steps = 200,
+                        mass = M, trajectory = TRUE, U = U2)
+  expect_lt(max(out$energy) - min(out$energy), 1e-2)
+  expect_equal(run(diag(c(2, 3)))$q, run(c(2, 3))$q)
+})
+
+test_that("the integrator must be a single string", {
+  g <- function(q) q
+  for (bad in list(c("leapfrog", "yoshida4"), 3, NA, NA_character_, NULL,
+                   character(0))) {
+    expect_error(
+      simp_integrate(1, 0, g, eps = 0.1, n_steps = 5, integrator = bad),
+      "integrator must be a single string naming a scheme")
+  }
+  expect_error(
+    simp_hmc(function(q) 0.5 * q^2, g, init = 0, n_iter = 5, eps = 0.1,
+             n_steps = 2, integrator = c("adaptive2", "leapfrog"), nu_max = 1),
+    "integrator must be a single string naming a scheme")
+  expect_error(
+    simp_integrate(1, 0, g, eps = 0.1, n_steps = 5, integrator = "verlet"),
+    "unknown integrator")
+})
