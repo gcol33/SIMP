@@ -1,0 +1,4 @@
+# Rcpp::compileAttributes() writes these with the line endings of the platform
+# it runs on; the repository holds them with LF.
+R/RcppExports.R text eol=lf
+src/RcppExports.cpp text eol=lf

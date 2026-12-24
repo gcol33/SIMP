@@ -10,3 +10,4 @@
 ^README\.Rmd$
 ^sidecars$
 ^CITATION\.cff$
+^\.gitattributes$
