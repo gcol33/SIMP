@@ -28,7 +28,7 @@ potential energy U, that is dU/dq. For a target density with log-density
 
 \item{eps}{Positive step size.}
 
-\item{n_steps}{Number of integrator steps.}
+\item{n_steps}{Number of integrator steps, a positive integer.}
 
 \item{integrator}{Name of a built-in scheme (see \code{\link[=simp_schemes]{simp_schemes()}}), or
 \code{"adaptive2"} / \code{"adaptive3"} for the step-adapted minimum-error two- or

@@ -28,7 +28,7 @@ simp_integrate_nonsep(
 
 \item{eps}{Positive step size.}
 
-\item{n_steps}{Number of integrator steps.}
+\item{n_steps}{Number of integrator steps, a positive integer.}
 
 \item{tol}{Fixed-point tolerance for the implicit stages, a single positive
 number.}

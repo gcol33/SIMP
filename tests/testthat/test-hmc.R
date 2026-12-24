@@ -47,3 +47,37 @@ test_that("warmup, step size and step count are validated", {
   expect_error(simp_hmc(U, g, c(0, 0), n_iter = 10, eps = 0.1, n_steps = 0),
                "n_steps must be a positive integer")
 })
+
+test_that("count arguments must be whole numbers", {
+  U <- function(q) 0.5 * sum(q^2)
+  g <- function(q) q
+  hmc <- function(n_iter = 4, n_steps = 2, warmup = 1) {
+    simp_hmc(U, g, 0, n_iter = n_iter, eps = 0.1, n_steps = n_steps,
+             warmup = warmup)
+  }
+  expect_error(hmc(n_iter = 2.7), "n_iter must be a positive integer")
+  expect_error(hmc(n_iter = c(2, 3)), "n_iter must be a positive integer")
+  expect_error(hmc(n_iter = 0), "n_iter must be a positive integer")
+  expect_error(hmc(n_steps = 2.7), "n_steps must be a positive integer")
+  expect_error(hmc(warmup = 1.9), "warmup must be a non-negative integer")
+  expect_error(hmc(warmup = -0.5), "warmup must be a non-negative integer")
+  expect_equal(nrow(hmc(warmup = 0)$draws), 4L)
+
+  step <- function(n) simp_integrate(1, 0, g, eps = 0.1, n_steps = n)
+  expect_error(step(2.7), "n_steps must be a positive integer")
+  expect_error(step(Inf), "n_steps must be a positive integer")
+  expect_error(step(3e9), "n_steps must be a positive integer")
+  expect_error(
+    simp_integrate_mts(1, 0, g, g, eps = 0.1, n_steps = 2, m = 2.5),
+    "m must be a positive integer")
+  expect_error(
+    simp_integrate_nonsep(1, 0, function(q, p) q, function(q, p) p, eps = 0.1,
+                          n_steps = 2, max_iter = 10.5),
+    "max_iter must be a positive integer")
+  expect_error(simp_b_optimal(1, stages = 2.7), "stages must be 2 or 3")
+  expect_error(simp_b_optimal(1, stages = c(2, 3)), "stages must be 2 or 3")
+
+  # 0.3 / 0.1 is one rounding error below 3.
+  expect_lt(0.3 / 0.1, 3)
+  expect_identical(step(0.3 / 0.1), step(3))
+})

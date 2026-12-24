@@ -26,11 +26,11 @@ density of the target up to an additive constant.}
 
 \item{init}{Numeric vector, the starting position.}
 
-\item{n_iter}{Number of retained iterations.}
+\item{n_iter}{Number of retained iterations, a positive integer.}
 
 \item{eps}{Positive leapfrog step size.}
 
-\item{n_steps}{Number of integrator steps per proposal.}
+\item{n_steps}{Number of integrator steps per proposal, a positive integer.}
 
 \item{integrator}{Name of a built-in scheme (see \code{\link[=simp_schemes]{simp_schemes()}}), or
 \code{"adaptive2"} / \code{"adaptive3"} for the step-adapted minimum-error scheme,
@@ -43,7 +43,8 @@ N(0, M).}
 integrators tune for. Required when \code{integrator} is \code{"adaptive2"} or
 \code{"adaptive3"}, ignored otherwise.}
 
-\item{warmup}{Number of initial iterations to discard.}
+\item{warmup}{Number of initial iterations to discard, a non-negative
+integer.}
 
 \item{divergence_threshold}{Energy-error magnitude above which a proposal is
 counted as divergent and rejected.}

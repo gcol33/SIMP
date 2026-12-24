@@ -18,6 +18,10 @@
   and `simp_integrate_mts()` used to accept any invertible matrix.
 * `integrator`, `m`, `tol` and `max_iter` are validated with errors that name
   the argument.
+* Count arguments (`n_steps`, `n_iter`, `warmup`, `m`, `max_iter`, `stages`)
+  must be whole numbers; `n_steps = 2.7` used to run two steps. A value within
+  rounding of a whole number is taken as that number, so `n_steps = 0.3 / 0.1`
+  runs three steps, where it used to run two.
 
 # SIMP 0.3.0
 

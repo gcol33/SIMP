@@ -42,18 +42,30 @@
   invisible(eps)
 }
 
-# A count argument (steps, substeps, iterations) as an integer: a single value
-# of at least one. `what` is the argument's name in the error message.
-.simp_check_count <- function(x, what) {
-  ok <- is.numeric(x) && length(x) == 1
-  if (ok) {
-    x <- suppressWarnings(as.integer(x))
-    ok <- !is.na(x) && x >= 1
+# A single whole number as an integer, or NA when `x` is anything else. A value
+# within rounding of a whole number counts as one, so a step count computed as
+# `horizon / eps` (0.3 / 0.1 is just below 3) gives the intended integer.
+.simp_whole <- function(x) {
+  if (!is.numeric(x) || length(x) != 1 || !is.finite(x)) {
+    return(NA_integer_)
   }
-  if (!ok) {
-    stop(what, " must be a positive integer", call. = FALSE)
+  r <- round(x)
+  if (abs(x - r) > sqrt(.Machine$double.eps) * max(1, abs(r)) ||
+      abs(r) > .Machine$integer.max) {
+    return(NA_integer_)
   }
-  x
+  as.integer(r)
+}
+
+# A count argument (steps, substeps, iterations) as an integer of at least
+# `min`, which is 1 or 0. `what` is the argument's name in the error message.
+.simp_check_count <- function(x, what, min = 1L) {
+  n <- .simp_whole(x)
+  if (is.na(n) || n < min) {
+    stop(what, " must be a ", if (min == 0L) "non-negative" else "positive",
+         " integer", call. = FALSE)
+  }
+  n
 }
 
 # Op sequence (kick/drift kinds and weights) of the requested integrator, built
@@ -93,7 +105,7 @@
 #'   potential energy U, that is dU/dq. For a target density with log-density
 #'   `lp`, the potential is U = -lp and its gradient is -d(lp)/dq.
 #' @param eps Positive step size.
-#' @param n_steps Number of integrator steps.
+#' @param n_steps Number of integrator steps, a positive integer.
 #' @param integrator Name of a built-in scheme (see [simp_schemes()]), or
 #'   `"adaptive2"` / `"adaptive3"` for the step-adapted minimum-error two- or
 #'   three-stage scheme, which additionally needs `nu_max`. Defaults to
@@ -168,8 +180,8 @@ simp_integrate <- function(q0, p0, grad_U, eps, n_steps,
 #' @param grad_slow,grad_fast Functions mapping a position to the gradient of
 #'   the slow and fast potential parts. Their sum is dU/dq.
 #' @param eps Positive outer step size.
-#' @param n_steps Number of outer steps.
-#' @param m Number of inner fast substeps per outer step.
+#' @param n_steps Number of outer steps, a positive integer.
+#' @param m Number of inner fast substeps per outer step, a positive integer.
 #' @param mass Mass matrix M, as in [simp_integrate()].
 #' @param trajectory If `TRUE`, return the position and momentum at every outer
 #'   step. If `FALSE` (the default), return only the endpoint.
@@ -234,7 +246,7 @@ simp_integrate_mts <- function(q0, p0, grad_slow, grad_fast, eps, n_steps, m,
 #' @param dH_dq Function of `(q, p)` returning the partial gradient dH/dq.
 #' @param dH_dp Function of `(q, p)` returning the partial gradient dH/dp.
 #' @param eps Positive step size.
-#' @param n_steps Number of integrator steps.
+#' @param n_steps Number of integrator steps, a positive integer.
 #' @param tol Fixed-point tolerance for the implicit stages, a single positive
 #'   number.
 #' @param max_iter Maximum fixed-point iterations per stage, a positive
@@ -351,7 +363,7 @@ simp_b_optimal <- function(nu_max, stages = 2) {
       nu_max <= 0) {
     stop("nu_max must be a single positive number", call. = FALSE)
   }
-  stages <- as.integer(stages)
+  stages <- .simp_whole(stages)
   if (is.na(stages) || !(stages %in% c(2L, 3L))) {
     stop("stages must be 2 or 3", call. = FALSE)
   }

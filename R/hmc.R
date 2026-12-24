@@ -10,9 +10,9 @@
 #'   density of the target up to an additive constant.
 #' @param grad_U Function mapping a position to the gradient of U.
 #' @param init Numeric vector, the starting position.
-#' @param n_iter Number of retained iterations.
+#' @param n_iter Number of retained iterations, a positive integer.
 #' @param eps Positive leapfrog step size.
-#' @param n_steps Number of integrator steps per proposal.
+#' @param n_steps Number of integrator steps per proposal, a positive integer.
 #' @param integrator Name of a built-in scheme (see [simp_schemes()]), or
 #'   `"adaptive2"` / `"adaptive3"` for the step-adapted minimum-error scheme,
 #'   which additionally needs `nu_max`.
@@ -21,7 +21,8 @@
 #' @param nu_max Largest dimensionless step `omega_max * eps` the adapted
 #'   integrators tune for. Required when `integrator` is `"adaptive2"` or
 #'   `"adaptive3"`, ignored otherwise.
-#' @param warmup Number of initial iterations to discard.
+#' @param warmup Number of initial iterations to discard, a non-negative
+#'   integer.
 #' @param divergence_threshold Energy-error magnitude above which a proposal is
 #'   counted as divergent and rejected.
 #'
@@ -48,14 +49,8 @@ simp_hmc <- function(U, grad_U, init, n_iter, eps, n_steps,
   }
   q <- as.numeric(init)
   d <- length(q)
-  n_iter <- as.integer(n_iter)
-  warmup <- as.integer(warmup)
-  if (is.na(n_iter) || n_iter < 1) {
-    stop("n_iter must be a positive integer", call. = FALSE)
-  }
-  if (length(warmup) != 1 || is.na(warmup) || warmup < 0) {
-    stop("warmup must be a non-negative integer", call. = FALSE)
-  }
+  n_iter <- .simp_check_count(n_iter, "n_iter")
+  warmup <- .simp_check_count(warmup, "warmup", min = 0L)
   .simp_check_eps(eps)
   n_steps <- .simp_check_count(n_steps, "n_steps")
   mass <- .simp_mass(mass, d)

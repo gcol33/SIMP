@@ -27,9 +27,9 @@ the slow and fast potential parts. Their sum is dU/dq.}
 
 \item{eps}{Positive outer step size.}
 
-\item{n_steps}{Number of outer steps.}
+\item{n_steps}{Number of outer steps, a positive integer.}
 
-\item{m}{Number of inner fast substeps per outer step.}
+\item{m}{Number of inner fast substeps per outer step, a positive integer.}
 
 \item{mass}{Mass matrix M, as in \code{\link[=simp_integrate]{simp_integrate()}}.}
 
