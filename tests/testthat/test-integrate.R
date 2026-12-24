@@ -120,3 +120,25 @@ test_that("one step is symplectic (Jacobian preserves the form)", {
   expect_equal(det(J), 1, tolerance = 1e-6)
   expect_equal(t(J) %*% Omega %*% J, Omega, tolerance = 1e-5)
 })
+
+test_that("a gradient of the wrong length is an error", {
+  expect_error(
+    simp_integrate(c(1, 0), c(0, 1), function(q) 1, eps = 0.1, n_steps = 5),
+    "grad_U must return a numeric vector of length 2, not 1")
+  expect_error(
+    simp_integrate(1, 0, function(q) c(q, q), eps = 0.1, n_steps = 5,
+                   trajectory = TRUE),
+    "grad_U must return a numeric vector of length 1, not 2")
+})
+
+test_that("missing step size, step count and mass entries are named", {
+  g <- function(q) q
+  expect_error(simp_integrate(1, 0, g, eps = NA_real_, n_steps = 5),
+               "eps must be a single positive number")
+  expect_error(simp_integrate(1, 0, g, eps = 0.1, n_steps = c(2, 3)),
+               "n_steps must be a positive integer")
+  expect_error(simp_integrate(c(1, 0), c(0, 1), g, eps = 0.1, n_steps = 5,
+                              mass = c(1, NA)),
+               "mass entries must be positive")
+  expect_error(simp_b_optimal(NA_real_), "nu_max must be a single positive")
+})

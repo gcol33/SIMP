@@ -53,6 +53,11 @@ simp_hmc <- function(U, grad_U, init, n_iter, eps, n_steps,
   if (is.na(n_iter) || n_iter < 1) {
     stop("n_iter must be a positive integer", call. = FALSE)
   }
+  if (length(warmup) != 1 || is.na(warmup) || warmup < 0) {
+    stop("warmup must be a non-negative integer", call. = FALSE)
+  }
+  .simp_check_eps(eps)
+  n_steps <- .simp_check_n_steps(n_steps)
   Minv <- .simp_minv(mass, d)
   M <- solve(Minv)
   M_chol <- chol(M)  # upper triangular, M = t(M_chol) %*% M_chol

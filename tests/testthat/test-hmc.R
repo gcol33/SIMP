@@ -35,3 +35,15 @@ test_that("a higher-order integrator also samples the target", {
   expect_lt(max(abs(colMeans(fit$draws))), 0.12)
   expect_lt(max(abs(apply(fit$draws, 2, stats::sd) - 1)), 0.15)
 })
+
+test_that("warmup, step size and step count are validated", {
+  U <- function(q) 0.5 * sum(q^2)
+  g <- function(q) q
+  expect_error(simp_hmc(U, g, c(0, 0), n_iter = 10, eps = 0.1, n_steps = 5,
+                        warmup = -3),
+               "warmup must be a non-negative integer")
+  expect_error(simp_hmc(U, g, c(0, 0), n_iter = 10, eps = -0.1, n_steps = 5),
+               "eps must be a single positive number")
+  expect_error(simp_hmc(U, g, c(0, 0), n_iter = 10, eps = 0.1, n_steps = 0),
+               "n_steps must be a positive integer")
+})

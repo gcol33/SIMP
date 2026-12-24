@@ -14,10 +14,27 @@
   if (length(mass) != d) {
     stop("mass must have length ", d, call. = FALSE)
   }
-  if (any(mass <= 0)) {
+  if (anyNA(mass) || any(mass <= 0)) {
     stop("mass entries must be positive", call. = FALSE)
   }
   diag(1 / mass, nrow = d)
+}
+
+# Step size: a single positive, non-missing number.
+.simp_check_eps <- function(eps) {
+  if (!is.numeric(eps) || length(eps) != 1 || is.na(eps) || eps <= 0) {
+    stop("eps must be a single positive number", call. = FALSE)
+  }
+  invisible(eps)
+}
+
+# Step count as an integer: a single value of at least one.
+.simp_check_n_steps <- function(n_steps) {
+  n_steps <- suppressWarnings(as.integer(n_steps))
+  if (length(n_steps) != 1 || is.na(n_steps) || n_steps < 1) {
+    stop("n_steps must be a positive integer", call. = FALSE)
+  }
+  n_steps
 }
 
 # Op sequence (kick/drift kinds and weights) of the requested integrator, built
@@ -28,7 +45,8 @@
     if (is.null(nu_max)) {
       stop("nu_max must be supplied for the adaptive integrators", call. = FALSE)
     }
-    if (!is.numeric(nu_max) || length(nu_max) != 1 || nu_max <= 0) {
+    if (!is.numeric(nu_max) || length(nu_max) != 1 || is.na(nu_max) ||
+        nu_max <= 0) {
       stop("nu_max must be a single positive number", call. = FALSE)
     }
     stages <- if (integrator == "adaptive3") 3L else 2L
@@ -91,13 +109,8 @@ simp_integrate <- function(q0, p0, grad_U, eps, n_steps,
   if (!is.function(grad_U)) {
     stop("grad_U must be a function", call. = FALSE)
   }
-  if (!is.numeric(eps) || length(eps) != 1 || eps <= 0) {
-    stop("eps must be a single positive number", call. = FALSE)
-  }
-  n_steps <- as.integer(n_steps)
-  if (is.na(n_steps) || n_steps < 1) {
-    stop("n_steps must be a positive integer", call. = FALSE)
-  }
+  .simp_check_eps(eps)
+  n_steps <- .simp_check_n_steps(n_steps)
   Minv <- .simp_minv(mass, d)
   ops <- .simp_ops(integrator, nu_max)
 
@@ -163,13 +176,8 @@ simp_integrate_mts <- function(q0, p0, grad_slow, grad_fast, eps, n_steps, m,
   if (!is.function(grad_slow) || !is.function(grad_fast)) {
     stop("grad_slow and grad_fast must be functions", call. = FALSE)
   }
-  if (!is.numeric(eps) || length(eps) != 1 || eps <= 0) {
-    stop("eps must be a single positive number", call. = FALSE)
-  }
-  n_steps <- as.integer(n_steps)
-  if (is.na(n_steps) || n_steps < 1) {
-    stop("n_steps must be a positive integer", call. = FALSE)
-  }
+  .simp_check_eps(eps)
+  n_steps <- .simp_check_n_steps(n_steps)
   m <- as.integer(m)
   if (is.na(m) || m < 1) {
     stop("m must be a positive integer", call. = FALSE)
@@ -235,13 +243,8 @@ simp_integrate_nonsep <- function(q0, p0, dH_dq, dH_dp, eps, n_steps,
   if (!is.function(dH_dq) || !is.function(dH_dp)) {
     stop("dH_dq and dH_dp must be functions of (q, p)", call. = FALSE)
   }
-  if (!is.numeric(eps) || length(eps) != 1 || eps <= 0) {
-    stop("eps must be a single positive number", call. = FALSE)
-  }
-  n_steps <- as.integer(n_steps)
-  if (is.na(n_steps) || n_steps < 1) {
-    stop("n_steps must be a positive integer", call. = FALSE)
-  }
+  .simp_check_eps(eps)
+  n_steps <- .simp_check_n_steps(n_steps)
 
   res <- simp_integrate_nonsep_cpp(q0, p0, dH_dq, dH_dp, eps, n_steps,
                                    as.numeric(tol), as.integer(max_iter),
@@ -303,7 +306,8 @@ simp_schemes <- function() {
 #'
 #' @export
 simp_b_optimal <- function(nu_max, stages = 2) {
-  if (!is.numeric(nu_max) || length(nu_max) != 1 || nu_max <= 0) {
+  if (!is.numeric(nu_max) || length(nu_max) != 1 || is.na(nu_max) ||
+      nu_max <= 0) {
     stop("nu_max must be a single positive number", call. = FALSE)
   }
   stages <- as.integer(stages)
